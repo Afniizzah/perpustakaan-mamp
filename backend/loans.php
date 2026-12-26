@@ -19,10 +19,17 @@ if ($method === 'GET') {
 }
 
 if ($method === 'POST') {
+    require_once __DIR__ . '/auth.php';
+    $authUser = require_login();
+
     $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
-    $userId = (int)($input['user_id'] ?? 0);
     $bookId = (int)($input['book_id'] ?? 0);
     $days = max(1, min(30, (int)($input['days'] ?? 7)));
+
+    $canManageOthers = in_array($authUser['role'] ?? '', ['librarian', 'staff', 'admin'], true);
+    $userId = ($canManageOthers && !empty($input['user_id']))
+        ? (int)$input['user_id']
+        : (int)$authUser['id'];
 
     if ($userId <= 0 || $bookId <= 0) {
         http_response_code(400);
